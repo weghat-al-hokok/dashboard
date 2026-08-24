@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة العملاء المحتملين - وجهة الحقوق</title>
+    <link href="../css/style.css" rel="stylesheet">
+    <style>
+        .pipeline-container {
+            display: flex;
+            gap: 16px;
+            overflow-x: auto;
+            padding-bottom: 16px;
+            height: calc(100vh - 180px);
+        }
+        .pipeline-column {
+            min-width: 300px;
+            width: 300px;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+        }
+        .column-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid transparent;
+        }
+        .col-new { border-bottom-color: var(--status-new); }
+        .col-contacting { border-bottom-color: var(--status-contacting); }
+        .col-scheduled { border-bottom-color: var(--status-scheduled); }
+        .col-attended { border-bottom-color: var(--status-attended); }
+        .col-quotation { border-bottom-color: var(--status-quotation); }
+        .col-closed { border-bottom-color: var(--status-closed-success); }
+        
+        .lead-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: var(--transition-speed);
+        }
+        .lead-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--clr-gold);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .lead-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        .lead-id { font-size: 12px; color: var(--text-muted); font-weight: 700; }
+        .lead-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+        .lead-type { font-size: 13px; color: var(--clr-gold); margin-bottom: 8px; }
+        .lead-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-muted);
+            border-top: 1px solid rgba(255,255,255,0.05);
+            padding-top: 8px;
+            margin-top: 8px;
+        }
+        
+        /* Filter Bar */
+        .filter-bar {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 20px;
+            background: var(--bg-panel);
+            padding: 16px;
+            border-radius: var(--border-radius);
+            border: 1px solid var(--border-color);
+            flex-wrap: wrap;
+        }
+        .filter-bar input, .filter-bar select {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-family: inherit;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="logo-area">
+            <i class="ri-scales-3-fill"></i> وجهة الحقوق
+        </div>
+        <div class="nav-links"></div>
+        <div class="user-profile">
+            <div class="avatar" id="userAvatar">A</div>
+            <div class="user-info">
+                <div class="user-name" id="userName">المستخدم</div>
+                <div class="user-role" id="userRole">موظف</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="topbar">
+<button class="mobile-menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="ri-menu-line"></i></button>
+            <div>
+                <h2 style="margin: 0; font-weight: 700; font-size: 20px;">إدارة العملاء</h2>
+            </div>
+            <div style="display: flex; align-items: center; gap: 16px;">
+                <button class="btn btn-outline" onclick="App.logout()" title="تسجيل الخروج">
+                    <i class="ri-logout-box-r-line"></i> خروج
+                </button>
+            </div>
+        </div>
+
+        <div class="content-area" style="padding-bottom: 0;">
+            
+            <div class="filter-bar">
+                <input type="text" id="searchName" placeholder="بحث بالاسم أو الجوال..." style="width: 250px;">
+                <select id="filterSource">
+                    <option value="">جميع المصادر</option>
+                    <option value="Website">الموقع الإلكتروني</option>
+                    <option value="Paid Advertisement">إعلانات مدفوعة</option>
+                    <option value="Manual">إدخال يدوي</option>
+                </select>
+                <button class="btn btn-primary" onclick="loadLeads()"><i class="ri-search-line"></i> تصفية</button>
+                <button class="btn btn-outline" onclick="document.getElementById('newLeadModal').classList.add('active')">
+                    <i class="ri-add-line"></i> إضافة عميل
+                </button>
+            </div>
+
+            <div class="pipeline-container" id="pipelineContainer">
+                <!-- Columns will be generated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Lead Modal -->
+    <div class="modal-overlay" id="newLeadModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>إضافة عميل محتمل جديد</h3>
+                <button class="btn-close" onclick="document.getElementById('newLeadModal').classList.remove('active')">&times;</button>
+            </div>
+            <form id="addLeadForm">
+                <div class="input-group">
+                    <label>الاسم بالكامل *</label>
+                    <input type="text" class="input-control" id="lfName" required>
+                </div>
+                <div class="input-group">
+                    <label>رقم الجوال *</label>
+                    <input type="text" class="input-control" id="lfPhone" required>
+                </div>
+                <div class="input-group">
+                    <label>نوع القضية *</label>
+                    <select class="input-control" id="lfCaseType" required>
+                        <option value="قضايا تجارية">قضايا تجارية</option>
+                        <option value="قضايا عمالية">قضايا عمالية</option>
+                        <option value="استشارات قانونية">استشارات قانونية</option>
+                        <option value="أخرى">أخرى</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>تفاصيل / ملاحظات *</label>
+                    <textarea class="input-control" id="lfDesc" rows="3" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;" id="addLeadBtn">حفظ العميل</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="../js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!App.init(['Admin', 'Customer Service', 'Lawyer', 'Delegate', 'Representative'])) return;
+            loadLeads();
+        });
+
+        const columns = [
+            { id: 'New Lead', title: 'عميل جديد', class: 'col-new' },
+            { id: 'Contacting', title: 'جاري التواصل', class: 'col-contacting' },
+            { id: 'Scheduled', title: 'موعد مجدول', class: 'col-scheduled' },
+            { id: 'Attended', title: 'حضر الاستشارة', class: 'col-attended' },
+            { id: 'Quotation', title: 'عرض سعر', class: 'col-quotation' },
+            { id: 'Closed', title: 'مغلق', class: 'col-closed' }
+        ];
+
+        async function loadLeads() {
+            App.showLoading(true);
+            const source = document.getElementById('filterSource').value;
+            const search = document.getElementById('searchName').value.toLowerCase();
+            
+            const result = await App.apiCall('getClients', { search: search, source: source });
+            if (result.success) {
+                let clients = result.data;
+                renderPipeline(clients);
+            }
+            App.showLoading(false);
+        }
+
+        function renderPipeline(clients) {
+            const container = document.getElementById('pipelineContainer');
+            container.innerHTML = '';
+            
+            columns.forEach(col => {
+                const isClosedCol = col.id === 'Closed';
+                let colLeads = [];
+                
+                if (isClosedCol) {
+                    colLeads = clients.filter(c => c.status && c.status.startsWith('Closed'));
+                } else {
+                    colLeads = clients.filter(c => c.status === col.id);
+                }
+
+                const colHtml = `
+                    <div class="pipeline-column">
+                        <div class="column-header ${col.class}">
+                            <h3 style="margin:0; font-size:16px;">${col.title}</h3>
+                            <span class="badge" style="background:rgba(255,255,255,0.1);">${colLeads.length}</span>
+                        </div>
+                        <div style="overflow-y:auto; flex:1; padding-right:5px;" class="hide-scrollbar">
+                            ${colLeads.map(c => createLeadCard(c)).join('')}
+                            ${colLeads.length === 0 ? '<div style="text-align:center; color:var(--text-muted); font-size:13px; margin-top:20px;">لا يوجد عملاء في هذه المرحلة</div>' : ''}
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += colHtml;
+            });
+        }
+
+        function createLeadCard(client) {
+            let statusIndicator = '';
+            if(client.status === 'Closed Rejected') statusIndicator = '<i class="ri-close-circle-fill" style="color:var(--status-closed-rejected)"></i>';
+            if(client.status === 'Closed Successfully') statusIndicator = '<i class="ri-checkbox-circle-fill" style="color:var(--status-closed-success)"></i>';
+
+            return `
+                <div class="lead-card" onclick="window.location.href='lead-details.html?id=${client.client_id}'">
+                    <div class="lead-header">
+                        <span class="lead-id">${client.client_id}</span>
+                        ${statusIndicator}
+                    </div>
+                    <div class="lead-name">${client.full_name}</div>
+                    <div class="lead-type"><i class="ri-briefcase-line"></i> ${client.case_type}</div>
+                    <div class="lead-footer">
+                        <span><i class="ri-time-line"></i> ${client.created_at ? client.created_at.split(' ')[0] : ''}</span>
+                        <span title="${client.source}" style="max-width:100px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><i class="ri-compass-3-line"></i> ${client.source}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Add New Lead Manual
+        document.getElementById('addLeadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('addLeadBtn');
+            btn.innerHTML = 'جاري الحفظ...'; btn.disabled = true;
+
+            const data = {
+                Full_Name: document.getElementById('lfName').value,
+                Phone: document.getElementById('lfPhone').value,
+                Case_Type: document.getElementById('lfCaseType').value,
+                Case_Description: document.getElementById('lfDesc').value,
+                Source: 'Manual'
+            };
+
+            const result = await App.apiCall('createClient', data);
+            if (result.success) {
+                App.showToast('تم إضافة العميل بنجاح');
+                document.getElementById('newLeadModal').classList.remove('active');
+                document.getElementById('addLeadForm').reset();
+                loadLeads();
+            } else {
+                App.showToast(result.message, 'error');
+            }
+            btn.innerHTML = 'حفظ العميل'; btn.disabled = false;
+        });
+    </script>
+</body>
+</html>

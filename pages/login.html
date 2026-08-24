@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تسجيل الدخول - وجهة الحقوق</title>
+    <link href="../css/style.css" rel="stylesheet">
+    <style>
+        body { 
+            align-items: center; justify-content: center; 
+            background-image: radial-gradient(circle at 50% 0%, rgba(201, 162, 39, 0.1) 0%, transparent 50%); 
+        }
+        .login-wrapper { 
+            display: flex; width: 1000px; height: 600px; 
+            background: var(--bg-panel); border: 1px solid var(--border-color); 
+            border-radius: 20px; overflow: hidden; 
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); 
+            backdrop-filter: blur(20px); 
+        }
+        .login-branding { flex: 1; padding: 60px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+        .login-branding::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(135deg, rgba(201,162,39,0.1) 0%, rgba(0,0,0,0) 100%); z-index: 0; }
+        .branding-content { position: relative; z-index: 1; }
+        .logo { font-size: 32px; font-weight: 700; color: var(--clr-gold); display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+        .branding-text { font-size: 18px; color: var(--text-muted); line-height: 1.6; max-width: 80%; }
+        
+        .login-form-area { flex: 1; background: #0a0c10; padding: 60px; display: flex; flex-direction: column; justify-content: center; border-right: 1px solid var(--border-color); }
+        h1 { margin: 0 0 8px 0; font-size: 28px; font-weight: 700; }
+        p.subtitle { margin: 0 0 40px 0; color: var(--text-muted); font-size: 15px; }
+        
+        .input-group i { position: absolute; left: 16px; top: 38px; color: var(--text-muted); font-size: 18px; }
+        .input-group input { padding-left: 44px; } /* Space for icon */
+        
+        @media (max-width: 768px) {
+            .login-wrapper { flex-direction: column; height: 100vh; width: 100%; border-radius: 0; }
+            .login-branding { display: none; }
+            .login-form-area { padding: 30px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-wrapper">
+        <div class="login-branding">
+            <div class="branding-content">
+                <div class="logo">
+                    <i class="ri-scales-3-fill"></i>
+                    وجهة الحقوق
+                </div>
+                <div class="branding-text">
+                    نظام متكامل لإدارة علاقات العملاء (CRM) والملفات القانونية باحترافية عالية.
+                </div>
+            </div>
+        </div>
+
+        <div class="login-form-area">
+            <h1>مرحباً بك</h1>
+            <p class="subtitle">قم بتسجيل الدخول للوصول إلى مساحة العمل الخاصة بك</p>
+
+            <form id="loginForm">
+                <div class="input-group" style="position:relative;">
+                    <label>اسم المستخدم أو البريد الإلكتروني</label>
+                    <i class="ri-user-line"></i>
+                    <input type="text" id="username" class="input-control" placeholder="أدخل اسم المستخدم" required>
+                </div>
+                <div class="input-group" style="position:relative;">
+                    <label>كلمة المرور</label>
+                    <i class="ri-lock-password-line"></i>
+                    <input type="password" id="password" class="input-control" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; margin-top: 10px;" id="loginBtn">
+                    تسجيل الدخول <i class="ri-arrow-left-line" style="margin-right:8px; margin-left:0;"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="../js/app.js"></script>
+    <script>
+        // Redirect if already logged in
+        if (localStorage.getItem('auth_token') && localStorage.getItem('user_info')) {
+            const tempUser = JSON.parse(localStorage.getItem('user_info'));
+            App.user = tempUser;
+            App.redirectBasedOnRole();
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+            const btn = document.getElementById('loginBtn');
+            
+            btn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i> جاري التحقق...';
+            btn.disabled = true;
+            
+            const result = await App.apiCall('login', { username: user, password: pass });
+            
+            if(result.success) {
+                localStorage.setItem('auth_token', result.data.token);
+                localStorage.setItem('user_info', JSON.stringify(result.data.user));
+                App.token = result.data.token;
+                App.user = result.data.user;
+                
+                App.showToast('تم تسجيل الدخول بنجاح! جاري التوجيه...', 'success');
+                
+                setTimeout(() => {
+                    App.redirectBasedOnRole();
+                }, 1000);
+            } else {
+                App.showToast(result.message || 'بيانات الدخول غير صحيحة.', 'error');
+                btn.innerHTML = 'تسجيل الدخول <i class="ri-arrow-left-line" style="margin-right:8px;"></i>';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

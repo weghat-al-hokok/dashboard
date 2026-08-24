@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة المحامي - وجهة الحقوق</title>
+    <link href="../css/style.css" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="logo-area">
+            <i class="ri-scales-3-fill"></i> وجهة الحقوق
+        </div>
+        <div class="nav-links"></div>
+        <div class="user-profile">
+            <div class="avatar" id="userAvatar">A</div>
+            <div class="user-info">
+                <div class="user-name" id="userName">المحامي</div>
+                <div class="user-role" id="userRole">محامي</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="topbar">
+<button class="mobile-menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="ri-menu-line"></i></button>
+            <div>
+                <h2 style="margin: 0; font-weight: 700; font-size: 20px;">لوحة المحامي</h2>
+            </div>
+            <div style="display: flex; align-items: center; gap: 16px;">
+                <button class="btn btn-outline" onclick="App.logout()" title="تسجيل الخروج">
+                    <i class="ri-logout-box-r-line"></i> خروج
+                </button>
+            </div>
+        </div>
+
+        <div class="content-area">
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <i class="ri-calendar-check-fill stat-icon"></i>
+                    <div class="stat-title">إجمالي العملاء المسندين</div>
+                    <div class="stat-value" id="lwTotal">-</div>
+                </div>
+                <div class="stat-card">
+                    <i class="ri-time-line stat-icon"></i>
+                    <div class="stat-title">المواعيد القادمة</div>
+                    <div class="stat-value" id="lwUpcoming" style="color: var(--status-scheduled);">-</div>
+                </div>
+            </div>
+
+            <!-- Upcoming Appointments Panel -->
+            <div class="panel" style="margin-bottom: 24px;">
+                <div class="panel-header">
+                    <h3 class="panel-title"><i class="ri-calendar-schedule-line" style="color: var(--clr-gold);"></i> المواعيد القادمة</h3>
+                </div>
+                <div id="appointmentsList" style="max-height: 300px; overflow-y: auto;">
+                    <div style="text-align:center; color:var(--text-muted); padding:16px;">جاري التحميل...</div>
+                </div>
+            </div>
+
+            <!-- Assigned Clients Table -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h3 class="panel-title">العملاء المسندين إليّ</h3>
+                    <a href="crm.html" class="btn btn-outline" style="padding: 6px 16px;">عرض إدارة العملاء <i class="ri-arrow-left-line"></i></a>
+                </div>
+                <div class="table-container">
+                    <table id="clientsTable">
+                        <thead>
+                            <tr>
+                                <th>رقم العميل</th>
+                                <th>الاسم</th>
+                                <th>نوع القضية</th>
+                                <th>المندوب</th>
+                                <th>الحالة</th>
+                                <th>آخر تحديث</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="6" style="text-align: center;">جاري التحميل...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="../js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!App.init(['Lawyer', 'Admin'])) return;
+            
+            loadAllData();
+            
+            // Auto-refresh every 60 seconds
+            if (App.startAutoRefresh) {
+                App.startAutoRefresh(loadAllData, 60000);
+            }
+        });
+
+        async function loadAllData() {
+            App.showLoading(true);
+            await Promise.all([loadClientsAndStats(), loadAppointments()]);
+            App.showLoading(false);
+        }
+
+        async function loadClientsAndStats() {
+            const clientsResult = await App.apiCall('getClients');
+            if (clientsResult.success) {
+                const clients = clientsResult.data || [];
+                
+                // Update stats
+                document.getElementById('lwTotal').textContent = clients.length;
+                
+                // Render table
+                const tbody = document.querySelector('#clientsTable tbody');
+                if (clients.length > 0) {
+                    tbody.innerHTML = clients.map(c => `
+                        <tr onclick="window.location.href='lead-details.html?id=${c.client_id}'" style="cursor:pointer;">
+                            <td><strong>${c.client_id}</strong></td>
+                            <td>${c.full_name || '-'}</td>
+                            <td>${c.case_type || '-'}</td>
+                            <td>${c.assigned_representative_id || c.created_by || '-'}</td>
+                            <td>${App.getStatusBadge(c.status)}</td>
+                            <td>${c.updated_at ? String(c.updated_at).split(' ')[0] : (c.created_at ? String(c.created_at).split(' ')[0] : '-')}</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">لا توجد قضايا مسندة إليك حالياً.</td></tr>`;
+                }
+            }
+        }
+
+        async function loadAppointments() {
+            const result = await App.apiCall('getMyAppointments');
+            const container = document.getElementById('appointmentsList');
+            
+            if (result.success && result.data && result.data.length > 0) {
+                const upcoming = result.data.filter(a => a.status === 'Scheduled');
+                
+                // Update upcoming count
+                document.getElementById('lwUpcoming').textContent = upcoming.length;
+                
+                if (upcoming.length > 0) {
+                    container.innerHTML = upcoming.map(a => `
+                        <div style="background:rgba(0,0,0,0.2); padding:14px; border-radius:8px; border:1px solid var(--border-color); margin-bottom:8px; cursor:pointer;" onclick="window.location.href='lead-details.html?id=${a.client_id}'">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                                <span style="font-weight:700; color:var(--clr-gold);"><i class="ri-calendar-line"></i> ${a.appointment_date} ${a.appointment_time ? '- ' + a.appointment_time : ''}</span>
+                                <span class="badge badge-scheduled">مجدول</span>
+                            </div>
+                            <div style="font-weight:600; margin-bottom:4px;">${a.client_name || a.client_id}</div>
+                            <div style="font-size:13px; color:var(--text-muted);">
+                                <span><i class="ri-briefcase-line"></i> ${a.case_type || a.appointment_type || 'استشارة'}</span>
+                                ${a.location ? ' <span><i class="ri-map-pin-line"></i> ' + a.location + '</span>' : ''}
+                            </div>
+                            ${a.notes ? '<div style="font-size:12px; color:var(--text-muted); margin-top:4px;"><i class="ri-sticky-note-line"></i> ' + a.notes + '</div>' : ''}
+                        </div>
+                    `).join('');
+                } else {
+                    document.getElementById('lwUpcoming').textContent = '0';
+                    container.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:16px;">لا توجد مواعيد قادمة</div>';
+                }
+            } else {
+                document.getElementById('lwUpcoming').textContent = '0';
+                container.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:16px;">لا توجد مواعيد</div>';
+            }
+        }
+    </script>
+</body>
+</html>

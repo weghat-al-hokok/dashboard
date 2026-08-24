@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة مهام خدمة العملاء - وجهة الحقوق</title>
+    <link href="../css/style.css" rel="stylesheet">
+    <style>
+        .priority-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .priority-card {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-right: 4px solid #ef4444;
+            padding: 16px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .p-info h4 { margin: 0 0 4px 0; font-size: 16px; color: var(--text-main); }
+        .p-info p { margin: 0; font-size: 13px; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="logo-area">
+            <i class="ri-scales-3-fill"></i> وجهة الحقوق
+        </div>
+        <div class="nav-links"></div>
+        <div class="user-profile">
+            <div class="avatar" id="userAvatar">A</div>
+            <div class="user-info">
+                <div class="user-name" id="userName">المستخدم</div>
+                <div class="user-role" id="userRole">خدمة العملاء</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="topbar">
+<button class="mobile-menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="ri-menu-line"></i></button>
+            <div>
+                <h2 style="margin: 0; font-weight: 700; font-size: 20px;">المهام اليومية (Customer Service)</h2>
+            </div>
+            <div style="display: flex; align-items: center; gap: 16px;">
+                <button class="btn btn-outline" onclick="App.logout()" title="تسجيل الخروج">
+                    <i class="ri-logout-box-r-line"></i> خروج
+                </button>
+            </div>
+        </div>
+
+        <div class="content-area">
+            <!-- KPI Cards -->
+            <div class="stats-grid">
+                <div class="stat-card" style="border-color: rgba(59, 130, 246, 0.5);">
+                    <i class="ri-user-add-line stat-icon" style="color: rgba(59, 130, 246, 0.1);"></i>
+                    <div class="stat-title">عملاء جدد بحاجة لإجراء</div>
+                    <div class="stat-value" id="csNewLeads">-</div>
+                </div>
+                <div class="stat-card" style="border-color: rgba(245, 158, 11, 0.5);">
+                    <i class="ri-phone-line stat-icon" style="color: rgba(245, 158, 11, 0.1);"></i>
+                    <div class="stat-title">عملاء جاري التواصل معهم</div>
+                    <div class="stat-value" id="csContacting">-</div>
+                </div>
+                <div class="stat-card" style="border-color: rgba(99, 102, 241, 0.5);">
+                    <i class="ri-file-list-3-line stat-icon" style="color: rgba(99, 102, 241, 0.1);"></i>
+                    <div class="stat-title">في انتظار عرض السعر</div>
+                    <div class="stat-value" id="csQuotation">-</div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr; gap: 24px; margin-bottom: 24px;">
+                <!-- Priority Leads -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3 class="panel-title"><i class="ri-alert-fill" style="color: #ef4444;"></i> عملاء ذو أولوية قصوى (Priority Leads)</h3>
+                        <a href="crm.html" class="btn btn-primary">فتح إدارة العملاء</a>
+                    </div>
+                    <div class="priority-list" id="priorityLeadsList">
+                        <div style="text-align: center; color: var(--text-muted); padding: 20px;">جاري التحميل...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!App.init(['Admin', 'Customer Service'])) return;
+            App.showLoading(true);
+
+            // Fetch CS Stats
+            const statsResult = await App.apiCall('getCSDashboard');
+            if (statsResult.success) {
+                document.getElementById('csNewLeads').textContent = statsResult.data.newClientsAction;
+                document.getElementById('csContacting').textContent = statsResult.data.contacting;
+                document.getElementById('csQuotation').textContent = statsResult.data.waitingQuotation;
+            }
+
+            // Fetch Leads to find Priority
+            const leadsResult = await App.apiCall('getClients');
+            if (leadsResult.success) {
+                const leads = leadsResult.data;
+                // Priority = New Leads that haven't been touched, or Contacting that are old
+                const priority = leads.filter(l => l.status === 'New Lead').slice(0, 5);
+                
+                const pList = document.getElementById('priorityLeadsList');
+                if (priority.length > 0) {
+                    pList.innerHTML = priority.map(l => `
+                        <div class="priority-card">
+                            <div class="p-info">
+                                <h4>${l.full_name} - ${l.case_type}</h4>
+                                <p><i class="ri-time-line"></i> مسجل منذ: ${l.created_at} | <i class="ri-compass-3-line"></i> المصدر: ${l.source}</p>
+                            </div>
+                            <button class="btn btn-outline" onclick="window.location.href='lead-details.html?id=${l.client_id}'">اتخاذ إجراء <i class="ri-arrow-left-line"></i></button>
+                        </div>
+                    `).join('');
+                } else {
+                    pList.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 20px;">لا يوجد عملاء ذو أولوية متأخرة حالياً. عمل رائع!</div>`;
+                }
+            }
+
+            App.showLoading(false);
+        });
+    </script>
+</body>
+</html>

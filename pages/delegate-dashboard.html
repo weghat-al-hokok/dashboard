@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة المندوب - وجهة الحقوق</title>
+    <link href="../css/style.css" rel="stylesheet">
+    <style>
+        body { background: #0a0c10; }
+        .mobile-wrapper {
+            max-width: 500px;
+            margin: 0 auto;
+            background: var(--bg-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+        .m-header {
+            padding: 24px;
+            background: linear-gradient(135deg, var(--clr-navy), #0a0c10);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .m-welcome {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 4px;
+        }
+        .m-subtitle {
+            font-size: 13px;
+            color: var(--clr-gold);
+        }
+        
+        .m-content {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+        }
+        
+        .btn-massive {
+            width: 100%;
+            background: var(--clr-gold);
+            color: #000;
+            border: none;
+            border-radius: 16px;
+            padding: 24px;
+            font-size: 20px;
+            font-weight: 800;
+            font-family: inherit;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            box-shadow: 0 10px 25px rgba(201,162,39,0.3);
+            cursor: pointer;
+            transition: var(--transition-speed);
+            margin-bottom: 24px;
+        }
+        .btn-massive i { font-size: 40px; }
+        .btn-massive:active { transform: scale(0.98); }
+
+        .m-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .m-stat-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+        }
+        .m-stat-val { font-size: 28px; font-weight: 700; color: var(--text-main); margin-bottom: 4px; }
+        .m-stat-lbl { font-size: 12px; color: var(--text-muted); }
+
+        .m-footer {
+            padding: 16px;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+        }
+        .btn-logout {
+            background: transparent;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-family: inherit;
+            cursor: pointer;
+            width: 100%;
+            font-weight: 600;
+        }
+        
+        /* Modal tweaks for mobile */
+        .modal-content {
+            margin: auto;
+            max-height: 100vh;
+            height: 100vh;
+            border-radius: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+        }
+        .modal-header { padding: 24px; margin-bottom: 0; background: var(--bg-dark); }
+        #addLeadForm { padding: 24px; overflow-y: auto; flex: 1; }
+        .input-control { padding: 16px; font-size: 16px; } /* larger for touch */
+
+        /* Section headers */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin: 0;
+        }
+        .section-link {
+            font-size: 13px;
+            color: var(--clr-gold);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        
+        /* Client list cards */
+        .client-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: var(--transition-speed);
+        }
+        .client-card:active {
+            background: rgba(255,255,255,0.06);
+            border-color: var(--clr-gold);
+        }
+        .client-name {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .client-meta {
+            font-size: 13px;
+            color: var(--text-muted);
+            display: flex;
+            gap: 12px;
+            margin-bottom: 4px;
+        }
+        .client-meta i { color: var(--clr-gold); }
+        .client-status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+        }
+
+        /* Appointment cards */
+        .appt-card {
+            background: rgba(201,162,39,0.08);
+            border: 1px solid rgba(201,162,39,0.2);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 10px;
+        }
+        .appt-date {
+            font-weight: 700;
+            color: var(--clr-gold);
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+        .appt-client {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+        .appt-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 20px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="mobile-wrapper">
+        <div class="m-header">
+            <div class="m-welcome" id="mUserName">مرحباً</div>
+            <div class="m-subtitle">لوحة تحكم المندوبين</div>
+        </div>
+
+        <div class="m-content">
+            
+            <button class="btn-massive" onclick="document.getElementById('newLeadModal').classList.add('active')">
+                <i class="ri-user-add-fill"></i>
+                إضافة عميل جديد
+            </button>
+
+            <div class="m-stats">
+                <div class="m-stat-card">
+                    <div class="m-stat-val" id="stTotal">-</div>
+                    <div class="m-stat-lbl">إجمالي العملاء</div>
+                </div>
+                <div class="m-stat-card">
+                    <div class="m-stat-val" id="stScheduled" style="color: var(--status-scheduled);">-</div>
+                    <div class="m-stat-lbl">استشارات مجدولة</div>
+                </div>
+                <div class="m-stat-card">
+                    <div class="m-stat-val" id="stConverted" style="color: var(--status-closed-success);">-</div>
+                    <div class="m-stat-lbl">عقود ناجحة</div>
+                </div>
+                <div class="m-stat-card">
+                    <div class="m-stat-val" id="stRate">-</div>
+                    <div class="m-stat-lbl">نسبة التحويل</div>
+                </div>
+            </div>
+
+            <!-- Upcoming Appointments -->
+            <div class="section-header">
+                <h3 class="section-title"><i class="ri-calendar-check-line" style="color:var(--clr-gold);"></i> المواعيد القادمة</h3>
+            </div>
+            <div id="appointmentsList">
+                <div class="empty-state">جاري التحميل...</div>
+            </div>
+
+            <!-- Client List -->
+            <div class="section-header" style="margin-top: 24px;">
+                <h3 class="section-title"><i class="ri-group-line" style="color:var(--clr-gold);"></i> عملائي</h3>
+                <a href="crm.html" class="section-link">عرض الكل <i class="ri-arrow-left-s-line"></i></a>
+            </div>
+            <div id="clientsList">
+                <div class="empty-state">جاري التحميل...</div>
+            </div>
+            
+        </div>
+
+        <div class="m-footer">
+            <button class="btn-logout" onclick="App.logout()">تسجيل الخروج</button>
+        </div>
+    </div>
+
+    <!-- Mobile Add Lead Modal -->
+    <div class="modal-overlay" id="newLeadModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 style="font-size: 20px;">تسجيل بيانات عميل</h3>
+                <button class="btn-close" onclick="document.getElementById('newLeadModal').classList.remove('active')">&times;</button>
+            </div>
+            <form id="addLeadForm">
+                <div class="input-group">
+                    <label>الاسم بالكامل *</label>
+                    <input type="text" class="input-control" id="lfName" required>
+                </div>
+                <div class="input-group">
+                    <label>رقم الجوال *</label>
+                    <input type="tel" class="input-control" id="lfPhone" required>
+                </div>
+                <div class="input-group">
+                    <label>البريد الإلكتروني (اختياري)</label>
+                    <input type="email" class="input-control" id="lfEmail">
+                </div>
+                <div class="input-group">
+                    <label>نوع القضية *</label>
+                    <select class="input-control" id="lfCaseType" required>
+                        <option value="قضايا تجارية">قضايا تجارية</option>
+                        <option value="قضايا عمالية">قضايا عمالية</option>
+                        <option value="استشارات قانونية">استشارات قانونية</option>
+                        <option value="أخرى">أخرى</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>تفاصيل / ملاحظات *</label>
+                    <textarea class="input-control" id="lfDesc" rows="4" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding: 16px; font-size: 18px;" id="addLeadBtn">حفظ وإرسال</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="../js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!App.init(['Delegate', 'Representative', 'Admin'])) return;
+            
+            document.getElementById('mUserName').textContent = 'مرحباً، ' + (App.user.full_name ? App.user.full_name.split(' ')[0] : (App.user.Full_Name ? App.user.Full_Name.split(' ')[0] : ''));
+            
+            loadAllData();
+            
+            // Auto-refresh every 60 seconds
+            if (App.startAutoRefresh) {
+                App.startAutoRefresh(loadAllData, 60000);
+            }
+        });
+
+        async function loadAllData() {
+            await Promise.all([loadStats(), loadClients(), loadAppointments()]);
+        }
+
+        async function loadStats() {
+            const result = await App.apiCall('getDelegateDashboard');
+            if (result.success) {
+                const s = result.data;
+                document.getElementById('stTotal').textContent = s.totalSubmitted;
+                document.getElementById('stScheduled').textContent = s.scheduled;
+                document.getElementById('stConverted').textContent = s.converted;
+                
+                let rate = '0%';
+                if (s.totalSubmitted > 0) {
+                    rate = Math.round((s.converted / s.totalSubmitted) * 100) + '%';
+                }
+                document.getElementById('stRate').textContent = rate;
+            }
+        }
+
+        async function loadClients() {
+            const result = await App.apiCall('getClients');
+            const container = document.getElementById('clientsList');
+            
+            if (result.success && result.data && result.data.length > 0) {
+                container.innerHTML = result.data.map(c => `
+                    <div class="client-card" onclick="window.location.href='lead-details.html?id=${c.client_id}'">
+                        <div class="client-name">${c.full_name || '-'}</div>
+                        <div class="client-meta">
+                            <span><i class="ri-phone-line"></i> ${c.phone || '-'}</span>
+                            <span><i class="ri-briefcase-line"></i> ${c.case_type || '-'}</span>
+                        </div>
+                        <div class="client-meta">
+                            <span><i class="ri-map-pin-line"></i> ${c.source || '-'}</span>
+                            ${c.assigned_lawyer_id ? '<span><i class="ri-user-star-line"></i> محامي مسند</span>' : ''}
+                        </div>
+                        <div class="client-status-row">
+                            ${App.getStatusBadge(c.status)}
+                            <span style="font-size:12px; color:var(--text-muted);">${c.created_at ? String(c.created_at).split(' ')[0] : ''}</span>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                container.innerHTML = '<div class="empty-state">لا توجد عملاء مرتبطين بحسابك حالياً</div>';
+            }
+        }
+
+        async function loadAppointments() {
+            const result = await App.apiCall('getMyAppointments');
+            const container = document.getElementById('appointmentsList');
+            
+            if (result.success && result.data && result.data.length > 0) {
+                // Show only upcoming (Scheduled) appointments
+                const upcoming = result.data.filter(a => a.status === 'Scheduled');
+                if (upcoming.length > 0) {
+                    container.innerHTML = upcoming.slice(0, 5).map(a => `
+                        <div class="appt-card" onclick="window.location.href='lead-details.html?id=${a.client_id}'">
+                            <div class="appt-date"><i class="ri-calendar-line"></i> ${a.appointment_date} ${a.appointment_time ? '- ' + a.appointment_time : ''}</div>
+                            <div class="appt-client">${a.client_name || a.client_id}</div>
+                            <div class="appt-meta">${a.appointment_type || 'استشارة'}${a.location ? ' - ' + a.location : ''}</div>
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = '<div class="empty-state">لا توجد مواعيد قادمة</div>';
+                }
+            } else {
+                container.innerHTML = '<div class="empty-state">لا توجد مواعيد قادمة</div>';
+            }
+        }
+
+        document.getElementById('addLeadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('addLeadBtn');
+            btn.innerHTML = 'جاري الحفظ...'; btn.disabled = true;
+
+            const data = {
+                Full_Name: document.getElementById('lfName').value,
+                Phone: document.getElementById('lfPhone').value,
+                Email: document.getElementById('lfEmail').value,
+                Case_Type: document.getElementById('lfCaseType').value,
+                Case_Description: document.getElementById('lfDesc').value
+            };
+
+            const result = await App.apiCall('createClient', data);
+            if (result.success) {
+                App.showToast('تم رفع بيانات العميل بنجاح');
+                document.getElementById('newLeadModal').classList.remove('active');
+                document.getElementById('addLeadForm').reset();
+                loadAllData(); // Refresh everything
+            } else {
+                App.showToast(result.message, 'error');
+            }
+            btn.innerHTML = 'حفظ وإرسال'; btn.disabled = false;
+        });
+    </script>
+</body>
+</html>

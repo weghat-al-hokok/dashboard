@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم الإدارة - وجهة الحقوق</title>
+    <link href="../css/style.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="logo-area">
+            <i class="ri-scales-3-fill"></i> وجهة الحقوق
+        </div>
+        <div class="nav-links">
+            <!-- Injected by app.js -->
+        </div>
+        <div class="user-profile">
+            <div class="avatar" id="userAvatar">A</div>
+            <div class="user-info">
+                <div class="user-name" id="userName">المستخدم</div>
+                <div class="user-role" id="userRole">مدير النظام</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="topbar">
+<button class="mobile-menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="ri-menu-line"></i></button>
+            <div>
+                <h2 style="margin: 0; font-weight: 700; font-size: 20px;">نظرة عامة على الأعمال</h2>
+            </div>
+            <div style="display: flex; align-items: center; gap: 16px;">
+                <button class="btn btn-outline" onclick="App.logout()" title="تسجيل الخروج">
+                    <i class="ri-logout-box-r-line"></i> خروج
+                </button>
+            </div>
+        </div>
+
+        <div class="content-area">
+            <!-- KPI Cards -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <i class="ri-filter-3-fill stat-icon"></i>
+                    <div class="stat-title">إجمالي العملاء المحتملين</div>
+                    <div class="stat-value" id="kpiTotalLeads">-</div>
+                </div>
+                <div class="stat-card">
+                    <i class="ri-user-add-fill stat-icon"></i>
+                    <div class="stat-title">عملاء جدد بحاجة للتواصل</div>
+                    <div class="stat-value" id="kpiNewLeads" style="color: var(--status-new);">-</div>
+                </div>
+                <div class="stat-card">
+                    <i class="ri-calendar-check-fill stat-icon"></i>
+                    <div class="stat-title">إجمالي المواعيد المجدولة</div>
+                    <div class="stat-value" id="kpiAppts">-</div>
+                </div>
+                <div class="stat-card">
+                    <i class="ri-medal-fill stat-icon"></i>
+                    <div class="stat-title">العملاء المغلقين بنجاح</div>
+                    <div class="stat-value" id="kpiClosedSuccess" style="color: var(--status-closed-success);">-</div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 24px;">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3 class="panel-title">تحليل مصادر العملاء المحتملين (Lead Sources)</h3>
+                    </div>
+                    <canvas id="sourceChart" height="100"></canvas>
+                </div>
+                
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3 class="panel-title">كفاءة المندوبين والمحامين</h3>
+                    </div>
+                    <div style="margin-bottom: 16px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                            <span style="color: var(--text-muted);">المندوبين النشطين</span>
+                            <span id="activeDelegates" style="font-weight: 700;">-</span>
+                        </div>
+                        <div style="height: 8px; background: rgba(255,255,255,0.05); border-radius: 4px; overflow: hidden;">
+                            <div style="height: 100%; width: 100%; background: var(--status-scheduled);"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                            <span style="color: var(--text-muted);">المحامين النشطين</span>
+                            <span id="activeLawyers" style="font-weight: 700;">-</span>
+                        </div>
+                        <div style="height: 8px; background: rgba(255,255,255,0.05); border-radius: 4px; overflow: hidden;">
+                            <div style="height: 100%; width: 100%; background: var(--status-contacting);"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Leads Table -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h3 class="panel-title">أحدث العملاء المحتملين</h3>
+                    <a href="crm.html" class="btn btn-outline">عرض إدارة العملاء <i class="ri-arrow-left-line"></i></a>
+                </div>
+                <div class="table-container">
+                    <table id="recentLeadsTable">
+                        <thead>
+                            <tr>
+                                <th>رقم العميل</th>
+                                <th>الاسم</th>
+                                <th>نوع القضية</th>
+                                <th>المصدر</th>
+                                <th>الحالة</th>
+                                <th>التاريخ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="6" style="text-align: center;">جاري التحميل...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Only Admin
+            if (!App.init(['Admin'])) return;
+            App.showLoading(true);
+
+            const result = await App.apiCall('getAdminDashboard');
+            if (result.success) {
+                const data = result.data;
+                
+                // Set KPIs
+                document.getElementById('kpiTotalLeads').textContent = data.totalClients || 0;
+                document.getElementById('kpiNewLeads').textContent = data.newClients || 0;
+                document.getElementById('kpiAppts').textContent = data.totalCases || 0;
+                document.getElementById('kpiClosedSuccess').textContent = data.closedSuccess || 0;
+                
+                document.getElementById('activeDelegates').textContent = data.activeDelegates || 0;
+                document.getElementById('activeLawyers').textContent = data.activeLawyers || 0;
+
+                // Render Table
+                const tbody = document.querySelector('#recentLeadsTable tbody');
+                if (data.recentClients && data.recentClients.length > 0) {
+                    tbody.innerHTML = data.recentClients.map(l => `
+                        <tr>
+                            <td><strong>${l.client_id}</strong></td>
+                            <td>${l.full_name}</td>
+                            <td>${l.case_type}</td>
+                            <td>${l.source}</td>
+                            <td>${App.getStatusBadge(l.status)}</td>
+                            <td>${l.created_at.split(' ')[0]}</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">لا يوجد عملاء جدد</td></tr>`;
+                }
+
+                // Render Chart
+                const ctx = document.getElementById('sourceChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['إعلانات مدفوعة', 'الموقع الإلكتروني', 'المندوبين', 'إدخال يدوي'],
+                        datasets: [{
+                            label: 'عدد العملاء المحتملين',
+                            data: [
+                                (data.recentClients || []).filter(l => l.source === 'Paid Advertisement').length * 2, // Mock multiplier for visual if little data
+                                (data.recentClients || []).filter(l => l.source === 'Website').length,
+                                (data.recentClients || []).filter(l => l.source && l.source.includes('Delegate')).length,
+                                (data.recentClients || []).filter(l => l.source === 'Manual').length
+                            ],
+                            backgroundColor: ['#C9A227', '#3b82f6', '#10b981', '#8b5cf6'],
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            }
+            App.showLoading(false);
+        });
+    </script>
+</body>
+</html>

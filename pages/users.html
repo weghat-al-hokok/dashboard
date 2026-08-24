@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة المستخدمين - وجهة الحقوق</title>
+    <link href="../css/style.css" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="logo-area"><i class="ri-scales-3-fill"></i> وجهة الحقوق</div>
+        <div class="nav-links"></div>
+        <div class="user-profile">
+            <div class="avatar" id="userAvatar">A</div>
+            <div class="user-info">
+                <div class="user-name" id="userName">المستخدم</div>
+                <div class="user-role" id="userRole">مدير النظام</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="topbar">
+<button class="mobile-menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="ri-menu-line"></i></button>
+            <div><h2 style="margin: 0; font-weight: 700; font-size: 20px;">إدارة المستخدمين (User Management)</h2></div>
+            <div style="display: flex; align-items: center; gap: 16px;">
+                <button class="btn btn-outline" onclick="App.logout()" title="تسجيل الخروج"><i class="ri-logout-box-r-line"></i> خروج</button>
+            </div>
+        </div>
+
+        <div class="content-area">
+            
+            <div class="panel">
+                <div class="panel-header">
+                    <h3 class="panel-title">قائمة المستخدمين</h3>
+                    <button class="btn btn-primary" onclick="document.getElementById('newUserModal').classList.add('active')">
+                        <i class="ri-user-add-line"></i> إضافة مستخدم
+                    </button>
+                </div>
+                <div class="table-container">
+                    <table id="usersTable">
+                        <thead>
+                            <tr>
+                                <th>المعرف</th>
+                                <th>الاسم</th>
+                                <th>اسم المستخدم</th>
+                                <th>الدور (Role)</th>
+                                <th>الحالة</th>
+                                <th>آخر دخول</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="6" style="text-align: center;">جاري التحميل...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Add User Modal -->
+    <div class="modal-overlay" id="newUserModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>إضافة مستخدم جديد</h3>
+                <button class="btn-close" onclick="document.getElementById('newUserModal').classList.remove('active')">&times;</button>
+            </div>
+            <form id="addUserForm">
+                <div class="input-group">
+                    <label>الاسم بالكامل *</label>
+                    <input type="text" class="input-control" id="ufName" required>
+                </div>
+                <div class="input-group">
+                    <label>البريد الإلكتروني *</label>
+                    <input type="email" class="input-control" id="ufEmail" required>
+                </div>
+                <div class="input-group">
+                    <label>رقم الجوال *</label>
+                    <input type="text" class="input-control" id="ufPhone" required>
+                </div>
+                <div class="input-group">
+                    <label>اسم المستخدم (للدخول) *</label>
+                    <input type="text" class="input-control" id="ufUsername" required>
+                </div>
+                <div class="input-group">
+                    <label>كلمة المرور *</label>
+                    <input type="password" class="input-control" id="ufPassword" required>
+                </div>
+                <div class="input-group">
+                    <label>الدور (Role) *</label>
+                    <select class="input-control" id="ufRole" required>
+                        <option value="Customer Service">خدمة العملاء (Customer Service)</option>
+                        <option value="Delegate">مندوب (Delegate)</option>
+                        <option value="Lawyer">محامي (Lawyer)</option>
+                        <option value="Admin">مدير نظام (Admin)</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;" id="addUserBtn">إنشاء الحساب</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="../js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (!App.init(['Admin'])) return;
+            loadUsers();
+        });
+
+        async function loadUsers() {
+            App.showLoading(true);
+            const result = await App.apiCall('getUsers');
+            if (result.success) {
+                const users = result.data;
+                const tbody = document.querySelector('#usersTable tbody');
+                if(users.length > 0) {
+                    tbody.innerHTML = users.map(u => `
+                        <tr>
+                            <td><strong>${u.user_id}</strong></td>
+                            <td>${u.full_name}</td>
+                            <td>${u.username}</td>
+                            <td><span class="badge" style="background:rgba(201,162,39,0.2); color:var(--clr-gold);">${u.role}</span></td>
+                            <td><span class="badge" style="background:${u.status === 'Active' ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)'}; color:${u.status === 'Active' ? '#10b981' : '#ef4444'};">${u.status}</span></td>
+                            <td>${u.last_login || 'لم يسجل دخول'}</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">لا يوجد مستخدمين</td></tr>`;
+                }
+            }
+            App.showLoading(false);
+        }
+
+        document.getElementById('addUserForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('addUserBtn');
+            btn.innerHTML = 'جاري الحفظ...'; btn.disabled = true;
+
+            const data = {
+                full_name: document.getElementById('ufName').value,
+                email: document.getElementById('ufEmail').value,
+                phone: document.getElementById('ufPhone').value,
+                username: document.getElementById('ufUsername').value,
+                password: document.getElementById('ufPassword').value,
+                role: document.getElementById('ufRole').value
+            };
+
+            const result = await App.apiCall('createUser', data);
+            if (result.success) {
+                App.showToast('تم إضافة المستخدم بنجاح');
+                document.getElementById('newUserModal').classList.remove('active');
+                document.getElementById('addUserForm').reset();
+                loadUsers();
+            } else {
+                App.showToast(result.message, 'error');
+            }
+            btn.innerHTML = 'إنشاء الحساب'; btn.disabled = false;
+        });
+    </script>
+</body>
+</html>
